@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #1F4D3A;
+  --color-primary-light: #2E6B50;
+  --color-primary-dark: #153729;
+  --color-cream: #F7F3EC;
+  --color-accent-blue: #3B82F6;
+  --color-accent-yellow: #F5B301;
+  --color-accent-red: #EF4444;
+}
+
+body {
+  @apply bg-cream text-gray-800;
+}
