@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 import { Search } from "lucide-react";
+import BookCover from "../components/BookCover";
 
 export default function StudentBrowseBooks() {
+  const navigate = useNavigate();
   const [books, setBooks] = useState([]);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -64,13 +67,12 @@ export default function StudentBrowseBooks() {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
           {books.map((book) => (
-            <div key={book.id} className="bg-white rounded-2xl shadow-sm p-3 flex flex-col">
-              <img
-                src={book.imageUrl || "https://placehold.co/160x220?text=No+Cover"}
-                alt={book.title}
-                className="w-full aspect-[2/3] object-cover rounded-lg mb-2"
-                onError={(e) => (e.target.src = "https://placehold.co/160x220?text=No+Cover")}
-              />
+            <div
+              key={book.id}
+              onClick={() => navigate(`/dashboard/books/${book.id}`)}
+              className="bg-white rounded-2xl shadow-sm p-3 flex flex-col cursor-pointer hover:shadow-md transition-shadow"
+            >
+              <BookCover src={book.imageUrl} alt={book.title} className="w-full aspect-[2/3] mb-2" />
               <p className="text-sm font-medium leading-tight line-clamp-2">{book.title}</p>
               <p className="text-xs text-gray-400 mt-1">{book.authorName}</p>
               <span

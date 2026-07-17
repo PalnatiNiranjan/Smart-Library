@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Search,
@@ -12,13 +12,18 @@ import {
   Phone,
   Heart,
   Eye,
+  ArrowRight,
 } from "lucide-react";
+// Real photographed book stack with leaf branches baked in (transparent PNG)
+// — drop the supplied file at src/assets/book-stack.png. Only the hero
+// illustration uses this; card fallbacks still use the CSS-built
+// HardcoverBook below.
+import bookStackImg from "../assets/book-stack.png";
 
 /* ============================================================
-   REALISTIC 3D HARDCOVER BOOK COMPONENT
-   Pure CSS/DOM — no external image needed. Built from layered
-   divs (cover, spine, page-stack, foil title, gloss) so it reads
-   as an actual object with depth rather than a flat swatch.
+   REALISTIC 3D HARDCOVER BOOK COMPONENT (fallback use only)
+   Pure CSS/DOM — used when a featured book's real cover art 404s,
+   so the card never degrades to a flat placeholder.
    ============================================================ */
 
 // Curated "premium hardcover" palettes — deep, saturated, leathery,
@@ -34,12 +39,6 @@ const COVER_THEMES = {
   rust: { base: "#8b4a3c", base2: "#5c2f24", foil: "#f0dcc0", spine: "#3a1d16" },
 };
 
-/**
- * A single realistic hardcover book, viewed at a slight perspective
- * so the spine and page-edges are visible. Sizing is controlled by
- * height (the component derives width/spine from it) so a "stack" of
- * different-sized books can be composed easily.
- */
 function HardcoverBook({
   theme = "navy",
   height = 210,
@@ -72,7 +71,6 @@ function HardcoverBook({
           transform: `rotateY(${tilt}deg) rotateX(2deg)`,
         }}
       >
-        {/* page block — thin cream sheets peeking out on the right edge */}
         <div
           className="absolute top-[3%] bottom-[3%] rounded-r-[3px]"
           style={{
@@ -83,7 +81,6 @@ function HardcoverBook({
             boxShadow: "inset -2px 0 3px rgba(0,0,0,0.15), 1px 1px 2px rgba(0,0,0,0.2)",
           }}
         />
-        {/* subtle drop shadow puddle beneath the book */}
         <div
           className="absolute left-1/2 -translate-x-1/2 rounded-full"
           style={{
@@ -95,7 +92,6 @@ function HardcoverBook({
             filter: "blur(2px)",
           }}
         />
-        {/* spine */}
         <div
           className="absolute top-0 h-full rounded-l-[3px]"
           style={{
@@ -105,7 +101,6 @@ function HardcoverBook({
             boxShadow: "inset 1px 0 2px rgba(255,255,255,0.08)",
           }}
         />
-        {/* front cover */}
         <div
           className="absolute top-0 h-full rounded-r-[2px] overflow-hidden"
           style={{
@@ -116,7 +111,6 @@ function HardcoverBook({
               "6px 10px 22px rgba(0,0,0,0.35), inset -6px 0 10px rgba(0,0,0,0.25), inset 0 0 0 1px rgba(255,255,255,0.04)",
           }}
         >
-          {/* cloth / leather texture */}
           <div
             className="absolute inset-0 opacity-[0.15] mix-blend-overlay"
             style={{
@@ -124,7 +118,6 @@ function HardcoverBook({
                 "repeating-linear-gradient(115deg, rgba(255,255,255,0.5) 0px, transparent 1px, transparent 3px)",
             }}
           />
-          {/* glossy light sweep */}
           <div
             className="absolute inset-0"
             style={{
@@ -132,7 +125,6 @@ function HardcoverBook({
                 "linear-gradient(115deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0) 72%, rgba(0,0,0,0.18) 100%)",
             }}
           />
-          {/* embossed frame */}
           <div
             className="absolute rounded-[2px]"
             style={{
@@ -140,7 +132,6 @@ function HardcoverBook({
               border: `1px solid ${c.foil}55`,
             }}
           />
-          {/* title block */}
           <div
             className="absolute inset-x-0 flex flex-col items-center text-center px-2"
             style={{ top: "20%" }}
@@ -169,7 +160,6 @@ function HardcoverBook({
             )}
           </div>
         </div>
-        {/* ribbon bookmark */}
         {bookmark && (
           <div
             className="absolute"
@@ -189,56 +179,34 @@ function HardcoverBook({
   );
 }
 
-/* Hero composition: a fanned, tilted stack of hardcovers on a warm
-   wooden surface, with the leaf sprig for a "reading nook" feel. */
-function HeroBookStack() {
-  const stack = [
-    { theme: "forest", height: 150, tilt: -18, title: "Deep Work", author: "Cal Newport", x: -6, y: 96, z: 1 },
-    { theme: "rust", height: 158, tilt: -10, title: "Atomic Habits", author: "James Clear", x: 18, y: 70, z: 2 },
-    { theme: "navy", height: 168, tilt: -2, title: "Sapiens", author: "Y.N. Harari", x: 44, y: 42, z: 3 },
-    { theme: "mustard", height: 176, tilt: 6, title: "Clean Code", author: "R. Martin", x: 70, y: 12, z: 4 },
-    { theme: "crimson", height: 186, tilt: 13, title: "1984", author: "G. Orwell", x: 96, y: -22, z: 5, bookmark: "#c9a227" },
-  ];
-
+/* ============================================================
+   HERO ILLUSTRATION — the real photographed book-stack PNG,
+   composed over the existing green semicircle exactly like the
+   reference: a warm radial glow behind it, decorative leaves
+   tucked among real leaf branches baked into the photo itself. A
+   breathing ground shadow, a gentle float, fade-in on mount, and
+   a hover lift finish the composition. The semicircle itself is
+   rendered by the parent (unchanged, per spec) — this component
+   only supplies the books + glow + shadow that sit on top of it.
+   ============================================================ */
+function HeroBookImage() {
   return (
-    <div className="relative w-full max-w-md mx-auto h-[300px] sm:h-[340px]">
-      {/* warm backdrop glow standing in for shallow depth-of-field light */}
+    <div className="relative w-full max-w-md mx-auto h-[360px] sm:h-[420px] flex items-end justify-center">
+      {/* warm radial glow behind the stack, for a "floating" feel */}
       <div
-        className="absolute inset-0 rounded-[2rem]"
+        className="absolute inset-x-0 bottom-4 h-64 -z-0"
         style={{
           background:
-            "radial-gradient(60% 55% at 60% 65%, rgba(233,201,120,0.18) 0%, rgba(233,201,120,0) 70%)",
+            "radial-gradient(45% 70% at 55% 60%, rgba(233,201,120,0.30) 0%, rgba(233,201,120,0) 72%)",
         }}
       />
-      {/* "table" surface */}
-      <div
-        className="absolute left-0 right-0 bottom-0 h-24 rounded-b-[2rem]"
-        style={{
-          background: "linear-gradient(180deg, rgba(120,79,44,0.12) 0%, rgba(120,79,44,0.28) 100%)",
-        }}
-      />
-      <div className="absolute inset-0 flex items-end justify-center">
-        {stack.map((b, i) => (
-          <div
-            key={i}
-            className="absolute animate-book-float"
-            style={{
-              left: `calc(50% - 150px + ${b.x}px)`,
-              bottom: `${b.y}px`,
-              zIndex: b.z,
-              animationDelay: `${i * 0.35}s`,
-            }}
-          >
-            <HardcoverBook {...b} />
-          </div>
-        ))}
-      </div>
-      {/* leaf sprig accent, echoing the original composition */}
+
+      {/* small top-right leaf sprig — matches the reference composition */}
       <svg
         viewBox="0 0 60 80"
-        width="42"
-        height="56"
-        className="absolute right-2 top-0 text-primary-light z-10"
+        width="40"
+        height="54"
+        className="absolute right-2 top-1 text-primary-light z-10"
         style={{ transform: "rotate(18deg)" }}
       >
         <path
@@ -248,6 +216,31 @@ function HeroBookStack() {
         />
         <path d="M30 6 L30 74" stroke="#0d3b20" strokeWidth="1.5" opacity="0.4" />
       </svg>
+
+      {/* the book stack itself — leaves are already part of the photo,
+          so this is the only visual element needed. Fades in on load,
+          floats, lifts on hover. */}
+      <div className="relative z-10 animate-book-fade-in">
+        <div className="animate-book-float hero-book-hover">
+          <img
+            src={bookStackImg}
+            alt="Stack of hardcover library books surrounded by leaves"
+            className="w-[300px] sm:w-[360px] h-auto object-contain drop-shadow-[0_25px_30px_rgba(0,0,0,0.35)]"
+            draggable={false}
+          />
+        </div>
+      </div>
+
+      {/* soft grounded shadow puddle beneath the stack, breathing gently */}
+      <div
+        className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full -z-0 animate-shadow-breathe"
+        style={{
+          width: "58%",
+          height: 20,
+          background: "radial-gradient(ellipse at center, rgba(20,15,10,0.32) 0%, rgba(20,15,10,0) 72%)",
+          filter: "blur(3px)",
+        }}
+      />
     </div>
   );
 }
@@ -259,12 +252,13 @@ function CategorySpinePreview({ colors }) {
       {colors.map((c, i) => (
         <div
           key={i}
-          className="rounded-[1.5px]"
+          className="rounded-[1.5px] transition-transform duration-300 group-hover:-translate-y-0.5"
           style={{
             width: 5 + (i % 2) * 2,
             height: 18 + i * 4,
             background: `linear-gradient(180deg, ${c}, ${c}cc)`,
             boxShadow: "0 1px 2px rgba(0,0,0,0.25)",
+            transitionDelay: `${i * 40}ms`,
           }}
         />
       ))}
@@ -359,11 +353,11 @@ function FeaturedBookCard({ book, theme }) {
           setFav((v) => !v);
         }}
         aria-label="Toggle favorite"
-        className="absolute top-4 right-4 z-20 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center transition-transform hover:scale-110"
+        className="absolute top-4 right-4 z-20 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95"
       >
         <Heart
           size={14}
-          className={`transition-all ${fav ? "fill-rose-500 text-rose-500 scale-110" : "text-gray-400"}`}
+          className={`transition-all duration-200 ${fav ? "fill-rose-500 text-rose-500 scale-110" : "text-gray-400"}`}
         />
       </button>
 
@@ -375,7 +369,7 @@ function FeaturedBookCard({ book, theme }) {
           <img
             src={`https://covers.openlibrary.org/b/isbn/${book.isbn}-L.jpg`}
             alt={book.title}
-            className="w-full aspect-[2/3] object-cover shadow-md transition-transform duration-500 group-hover:scale-105"
+            className="w-full aspect-[2/3] object-cover shadow-md transition-transform duration-500 ease-out group-hover:scale-105"
             style={{ boxShadow: "3px 6px 14px rgba(0,0,0,0.25)" }}
             onError={() => setBroken(true)}
           />
@@ -384,13 +378,13 @@ function FeaturedBookCard({ book, theme }) {
             <HardcoverBook theme={theme} height={188} title={book.title} author={book.author} tilt={-8} />
           </div>
         )}
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300" />
 
         {/* quick view */}
         <button
           type="button"
           onClick={(e) => e.preventDefault()}
-          className="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all"
+          className="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-300"
           aria-label="Quick view"
         >
           <Eye size={13} className="text-gray-600" />
@@ -413,7 +407,9 @@ function FeaturedBookCard({ book, theme }) {
         </span>
       </div>
 
-      <p className="text-sm font-semibold leading-tight line-clamp-2">{book.title}</p>
+      <p className="text-sm font-semibold leading-tight line-clamp-2 group-hover:text-primary transition-colors duration-200">
+        {book.title}
+      </p>
       <p className="text-xs text-gray-400 mt-0.5">{book.author}</p>
       <div className="flex items-center gap-1 mt-1">
         <Star size={12} className="fill-accent-yellow text-accent-yellow" />
@@ -434,7 +430,15 @@ export default function LandingPage() {
   const [search, setSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState(null);
+  const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -452,27 +456,82 @@ export default function LandingPage() {
       <style>{`
         @keyframes book-float {
           0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-6px); }
+          50% { transform: translateY(-10px); }
         }
         .animate-book-float { animation: book-float 4.5s ease-in-out infinite; }
+
+        @keyframes book-fade-in {
+          0% { opacity: 0; transform: translateY(18px) scale(0.97); }
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-book-fade-in { animation: book-fade-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 0.15s; }
+
+        .hero-book-hover { transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .hero-book-hover:hover { transform: scale(1.035) translateY(-4px); }
+
+        @keyframes shadow-breathe {
+          0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 1; }
+          50% { transform: translateX(-50%) scaleX(0.88); opacity: 0.75; }
+        }
+        .animate-shadow-breathe { animation: shadow-breathe 4.5s ease-in-out infinite; }
+
+        @keyframes fade-up {
+          0% { opacity: 0; transform: translateY(14px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-up { animation: fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+        .nav-link { position: relative; }
+        .nav-link::after {
+          content: "";
+          position: absolute;
+          left: 0;
+          bottom: -4px;
+          width: 100%;
+          height: 2px;
+          background: currentColor;
+          color: inherit;
+          transform: scaleX(0);
+          transform-origin: right;
+          transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .nav-link:hover::after,
+        .nav-link:focus-visible::after {
+          transform: scaleX(1);
+          transform-origin: left;
+        }
+
         @media (prefers-reduced-motion: reduce) {
-          .animate-book-float { animation: none; }
+          .animate-book-float, .animate-fade-up, .animate-book-fade-in,
+          .hero-book-hover, .animate-shadow-breathe {
+            animation: none; transition: none;
+          }
+          .hero-book-hover:hover { transform: none; }
+          .nav-link::after { transition: none; }
         }
       `}</style>
 
       {/* Header / Nav */}
-      <header className="sticky top-0 z-30 bg-cream/90 backdrop-blur border-b border-black/5">
+      <header
+        className={`sticky top-0 z-30 bg-cream/90 backdrop-blur border-b transition-shadow duration-300 ${
+          scrolled ? "border-black/5 shadow-[0_2px_16px_rgba(0,0,0,0.06)]" : "border-black/0"
+        }`}
+      >
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shadow-sm">
               <BookOpen size={18} className="text-white" />
             </div>
-            <span className="font-semibold text-lg">Smart Library</span>
+            <span className="font-semibold text-lg tracking-tight">Smart Library</span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-600">
+          <nav className="hidden md:flex items-center gap-9 text-sm font-medium text-gray-600">
             {NAV_LINKS.map((link) => (
-              <a key={link.label} href={link.href} className="hover:text-primary transition-colors">
+              <a
+                key={link.label}
+                href={link.href}
+                className="nav-link py-1 hover:text-primary transition-colors duration-200"
+              >
                 {link.label}
               </a>
             ))}
@@ -481,14 +540,14 @@ export default function LandingPage() {
           <div className="hidden md:block">
             <Link
               to="/login"
-              className="bg-primary hover:bg-primary-dark text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors"
+              className="bg-primary hover:bg-primary-dark text-white px-5 py-2 rounded-lg text-sm font-medium shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
             >
               Login
             </Link>
           </div>
 
           <button
-            className="md:hidden text-gray-600"
+            className="md:hidden text-gray-600 transition-transform duration-200 active:scale-90"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label="Toggle menu"
           >
@@ -497,20 +556,20 @@ export default function LandingPage() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden bg-cream border-t border-black/5 px-6 py-4 space-y-3">
+          <div className="md:hidden bg-cream border-t border-black/5 px-6 py-4 space-y-3 animate-fade-up">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.label}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="block text-sm font-medium text-gray-600 hover:text-primary"
+                className="block text-sm font-medium text-gray-600 hover:text-primary transition-colors duration-200"
               >
                 {link.label}
               </a>
             ))}
             <Link
               to="/login"
-              className="block bg-primary text-white text-center px-5 py-2 rounded-lg text-sm font-medium mt-2"
+              className="block bg-primary text-white text-center px-5 py-2 rounded-lg text-sm font-medium mt-2 transition-transform duration-200 active:scale-95"
             >
               Login
             </Link>
@@ -519,25 +578,31 @@ export default function LandingPage() {
       </header>
 
       {/* Hero */}
-      <section className="max-w-7xl mx-auto px-6 py-16 grid md:grid-cols-2 gap-10 items-center">
-        <div>
-          <h1 className="text-4xl md:text-5xl font-bold leading-tight mb-4">
+      <section className="max-w-7xl mx-auto px-6 py-16 md:py-20 grid md:grid-cols-2 gap-10 items-center">
+        <div className="animate-fade-up">
+          <h1 className="text-4xl md:text-5xl font-bold leading-[1.1] tracking-tight mb-5">
             Discover Books<br />
             <span className="text-primary">Expand Knowledge</span>
           </h1>
-          <p className="text-gray-500 mb-6 max-w-md">
+          <p className="text-gray-500 mb-7 max-w-md leading-relaxed">
             Your gateway to thousands of books across various genres. Read. Learn. Grow.
           </p>
 
-          <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 bg-white rounded-xl border border-gray-200 px-4 py-3 mb-6 max-w-md shadow-sm">
-            <Search size={18} className="text-gray-400" />
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex items-center gap-2 bg-white rounded-xl border border-gray-200 px-4 py-3 mb-7 max-w-md shadow-sm transition-shadow duration-300 focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] focus-within:border-primary/40"
+          >
+            <Search size={18} className="text-gray-400 shrink-0" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by title, author or category..."
-              className="flex-1 outline-none text-sm"
+              className="flex-1 outline-none text-sm bg-transparent"
             />
-            <button type="submit" className="bg-primary hover:bg-primary-dark text-white px-4 py-1.5 rounded-lg text-sm font-medium">
+            <button
+              type="submit"
+              className="bg-primary hover:bg-primary-dark text-white px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
+            >
               Search
             </button>
           </form>
@@ -545,13 +610,14 @@ export default function LandingPage() {
           <div className="flex gap-3">
             <Link
               to="/register"
-              className="bg-primary hover:bg-primary-dark text-white px-6 py-2.5 rounded-lg text-sm font-medium transition-colors"
+              className="group bg-primary hover:bg-primary-dark text-white px-6 py-2.5 rounded-lg text-sm font-medium shadow-sm hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-1.5"
             >
               Explore Books
+              <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
             <a
               href="#about"
-              className="border border-gray-300 hover:border-primary hover:text-primary px-6 py-2.5 rounded-lg text-sm font-medium transition-colors"
+              className="border border-gray-300 hover:border-primary hover:text-primary px-6 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 hover:-translate-y-0.5"
             >
               Learn More
             </a>
@@ -559,25 +625,25 @@ export default function LandingPage() {
         </div>
 
         <div className="relative flex justify-center py-6">
-          {/* Green backdrop arc behind the stack, like the template composition */}
+          {/* Green backdrop arc behind the stack, like the template composition — UNCHANGED */}
           <div className="absolute right-6 top-2 w-72 h-72 bg-primary rounded-full -z-10 opacity-90" />
-          <HeroBookStack />
+          <HeroBookImage />
 
-          <div className="absolute -left-4 top-4 bg-white rounded-xl shadow-md px-4 py-3 flex items-center gap-3">
+          <div className="absolute -left-4 top-4 bg-white rounded-xl shadow-md hover:shadow-lg px-4 py-3 flex items-center gap-3 transition-all duration-300 hover:-translate-y-1">
             <BookMarked size={20} className="text-primary" />
             <div>
               <p className="font-bold text-sm">50K+</p>
               <p className="text-xs text-gray-400">Books Available</p>
             </div>
           </div>
-          <div className="absolute -left-8 top-28 bg-white rounded-xl shadow-md px-4 py-3 flex items-center gap-3">
+          <div className="absolute -left-8 top-28 bg-white rounded-xl shadow-md hover:shadow-lg px-4 py-3 flex items-center gap-3 transition-all duration-300 hover:-translate-y-1">
             <Users size={20} className="text-primary" />
             <div>
               <p className="font-bold text-sm">8K+</p>
               <p className="text-xs text-gray-400">Happy Students</p>
             </div>
           </div>
-          <div className="absolute -left-2 bottom-2 bg-white rounded-xl shadow-md px-4 py-3 flex items-center gap-3">
+          <div className="absolute -left-2 bottom-2 bg-white rounded-xl shadow-md hover:shadow-lg px-4 py-3 flex items-center gap-3 transition-all duration-300 hover:-translate-y-1">
             <BookOpen size={20} className="text-primary" />
             <div>
               <p className="font-bold text-sm">2.5K+</p>
@@ -589,7 +655,7 @@ export default function LandingPage() {
 
       {/* Popular Categories */}
       <section id="categories" className="max-w-7xl mx-auto px-6 py-14">
-        <h2 className="text-2xl font-bold mb-1">Popular Categories</h2>
+        <h2 className="text-2xl font-bold mb-1 tracking-tight">Popular Categories</h2>
         <p className="text-gray-500 mb-8">Explore books across different categories</p>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -597,15 +663,17 @@ export default function LandingPage() {
             <button
               key={cat.name}
               onClick={() => setActiveCategory(activeCategory === cat.name ? null : cat.name)}
-              className={`relative overflow-hidden rounded-2xl p-5 text-left shadow-sm border-2 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg ${
-                activeCategory === cat.name ? "border-primary" : "border-transparent"
+              className={`group relative overflow-hidden rounded-2xl p-5 text-left shadow-sm hover:shadow-xl border-2 transition-all duration-300 ease-out hover:-translate-y-1.5 ${
+                activeCategory === cat.name ? "border-primary shadow-lg" : "border-transparent"
               }`}
               style={{
                 background: "linear-gradient(160deg, rgba(255,255,255,0.95), rgba(46,107,80,0.06))",
               }}
             >
               <div className="flex items-start justify-between">
-                <span className="text-2xl">{cat.icon}</span>
+                <span className="text-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 inline-block">
+                  {cat.icon}
+                </span>
                 <CategorySpinePreview colors={cat.spines} />
               </div>
               <p className="font-medium text-sm mt-3">{cat.name}</p>
@@ -614,9 +682,11 @@ export default function LandingPage() {
           ))}
         </div>
         {activeCategory && (
-          <p className="text-sm text-gray-500 mt-4">
+          <p className="text-sm text-gray-500 mt-4 animate-fade-up">
             Showing featured books in <span className="font-medium text-primary">{activeCategory}</span> —{" "}
-            <button onClick={() => setActiveCategory(null)} className="underline">clear filter</button>
+            <button onClick={() => setActiveCategory(null)} className="underline hover:text-primary transition-colors">
+              clear filter
+            </button>
           </p>
         )}
       </section>
@@ -625,10 +695,16 @@ export default function LandingPage() {
       <section id="featured" className="max-w-7xl mx-auto px-6 py-14">
         <div className="flex items-end justify-between mb-8">
           <div>
-            <h2 className="text-2xl font-bold mb-1">Featured Books</h2>
+            <h2 className="text-2xl font-bold mb-1 tracking-tight">Featured Books</h2>
             <p className="text-gray-500">Handpicked books just for you</p>
           </div>
-          <Link to="/register" className="text-primary text-sm font-medium hover:underline">View All</Link>
+          <Link
+            to="/register"
+            className="group text-primary text-sm font-medium hover:underline flex items-center gap-1"
+          >
+            View All
+            <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+          </Link>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
@@ -644,14 +720,18 @@ export default function LandingPage() {
 
       {/* CTA banner */}
       <section id="about" className="max-w-7xl mx-auto px-6 py-6">
-        <div className="bg-gradient-to-r from-primary to-primary-dark rounded-2xl px-8 py-10 flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden relative">
-          <div className="relative z-10">
-            <h3 className="text-white text-xl font-bold mb-1">Join Our Library Today</h3>
+        <div className="relative bg-gradient-to-r from-primary via-primary to-primary-dark rounded-2xl px-8 py-10 flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden shadow-lg">
+          {/* decorative glow accents */}
+          <div className="absolute -top-10 -right-10 w-48 h-48 bg-white/10 rounded-full blur-2xl" />
+          <div className="absolute -bottom-14 left-1/3 w-56 h-56 bg-black/10 rounded-full blur-2xl" />
+
+          <div className="relative z-10 text-center md:text-left">
+            <h3 className="text-white text-xl font-bold mb-1 tracking-tight">Join Our Library Today</h3>
             <p className="text-white/70 text-sm">Become a member and start your reading journey with us.</p>
           </div>
           <Link
             to="/register"
-            className="relative z-10 bg-accent-yellow hover:brightness-95 text-primary-dark font-semibold px-6 py-3 rounded-lg text-sm transition-all"
+            className="relative z-10 bg-accent-yellow hover:brightness-95 text-primary-dark font-semibold px-6 py-3 rounded-lg text-sm shadow-md hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap"
           >
             Get Started
           </Link>
@@ -665,47 +745,51 @@ export default function LandingPage() {
             <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
               <BookOpen size={14} className="text-white" />
             </div>
-            <span className="font-semibold">Smart Library</span>
+            <span className="font-semibold tracking-tight">Smart Library</span>
           </div>
-          <p className="text-gray-400 text-xs">Your gateway to knowledge and endless possibilities.</p>
+          <p className="text-gray-400 text-xs leading-relaxed">Your gateway to knowledge and endless possibilities.</p>
           <div className="flex gap-3 mt-4 text-gray-400">
-            <FacebookIcon className="hover:text-primary cursor-pointer" />
-            <TwitterIcon className="hover:text-primary cursor-pointer" />
-            <YoutubeIcon className="hover:text-primary cursor-pointer" />
-            <InstagramIcon className="hover:text-primary cursor-pointer" />
+            <FacebookIcon className="hover:text-primary hover:-translate-y-0.5 transition-all duration-200 cursor-pointer" />
+            <TwitterIcon className="hover:text-primary hover:-translate-y-0.5 transition-all duration-200 cursor-pointer" />
+            <YoutubeIcon className="hover:text-primary hover:-translate-y-0.5 transition-all duration-200 cursor-pointer" />
+            <InstagramIcon className="hover:text-primary hover:-translate-y-0.5 transition-all duration-200 cursor-pointer" />
           </div>
         </div>
 
         <div>
           <p className="font-medium mb-3">Quick Links</p>
           <ul className="space-y-2 text-gray-400 text-xs">
-            <li><a href="#top" className="hover:text-primary">Home</a></li>
-            <li><a href="#featured" className="hover:text-primary">Books</a></li>
-            <li><a href="#categories" className="hover:text-primary">Categories</a></li>
-            <li><a href="#about" className="hover:text-primary">About Us</a></li>
+            <li><a href="#top" className="hover:text-primary transition-colors duration-200">Home</a></li>
+            <li><a href="#featured" className="hover:text-primary transition-colors duration-200">Books</a></li>
+            <li><a href="#categories" className="hover:text-primary transition-colors duration-200">Categories</a></li>
+            <li><a href="#about" className="hover:text-primary transition-colors duration-200">About Us</a></li>
           </ul>
         </div>
 
         <div>
           <p className="font-medium mb-3">Help</p>
           <ul className="space-y-2 text-gray-400 text-xs">
-            <li>FAQs</li>
-            <li>Borrowing Guide</li>
-            <li>Return Policy</li>
-            <li>Privacy Policy</li>
+            <li className="hover:text-primary transition-colors duration-200 cursor-pointer w-fit">FAQs</li>
+            <li className="hover:text-primary transition-colors duration-200 cursor-pointer w-fit">Borrowing Guide</li>
+            <li className="hover:text-primary transition-colors duration-200 cursor-pointer w-fit">Return Policy</li>
+            <li className="hover:text-primary transition-colors duration-200 cursor-pointer w-fit">Privacy Policy</li>
           </ul>
         </div>
 
         <div>
           <p className="font-medium mb-3">Connect</p>
           <div className="space-y-2 text-gray-400 text-xs">
-            <p className="flex items-center gap-2"><Mail size={14} /> info@smartlibrary.com</p>
-            <p className="flex items-center gap-2"><Phone size={14} /> +91 98765 43210</p>
+            <p className="flex items-center gap-2 hover:text-primary transition-colors duration-200 w-fit cursor-pointer">
+              <Mail size={14} /> info@smartlibrary.com
+            </p>
+            <p className="flex items-center gap-2 hover:text-primary transition-colors duration-200 w-fit cursor-pointer">
+              <Phone size={14} /> +91 98765 43210
+            </p>
           </div>
         </div>
       </footer>
 
-      <div className="text-center text-xs text-gray-400 pb-6">
+      <div className="text-center text-xs text-gray-400 pb-6 border-t border-black/5 pt-6">
         © 2026 Smart Library. All rights reserved.
       </div>
     </div>

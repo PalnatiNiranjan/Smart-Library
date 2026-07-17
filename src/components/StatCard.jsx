@@ -1,13 +1,33 @@
-export default function StatCard({ icon: Icon, label, value, color }) {
+import { motion } from "framer-motion";
+
+/**
+ * StatCard
+ * Same visual language as before (white bg, rounded corners, soft shadow)
+ * but with a colored icon badge, subtle hover lift, and optional trend text.
+ *
+ * Props:
+ *  - icon: lucide-react icon component
+ *  - label: string
+ *  - value: string | number
+ *  - color: tailwind bg class for the icon badge, e.g. "bg-primary"
+ *  - iconColor: tailwind text class for the icon itself, e.g. "text-primary"
+ *  - trend: optional small helper text under the value, e.g. "2 due this week"
+ */
+export default function StatCard({ icon: Icon, label, value, color = "bg-primary", iconColor = "text-white", trend }) {
   return (
-    <div className="bg-white rounded-2xl p-5 flex items-center gap-4 shadow-sm">
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${color}`}>
-        <Icon size={20} className="text-white" />
-      </div>
+    <motion.div
+      whileHover={{ y: -4 }}
+      transition={{ type: "spring", stiffness: 300, damping: 20 }}
+      className="bg-white rounded-[18px] shadow-sm hover:shadow-md transition-shadow p-5 flex items-start justify-between"
+    >
       <div>
-        <p className="text-2xl font-bold">{value}</p>
-        <p className="text-gray-400 text-sm">{label}</p>
+        <p className="text-xs text-gray-400 font-medium">{label}</p>
+        <p className="text-2xl font-semibold mt-1 tracking-tight">{value}</p>
+        {trend && <p className="text-[11px] text-gray-400 mt-1">{trend}</p>}
       </div>
-    </div>
+      <div className={`w-11 h-11 rounded-2xl ${color} bg-opacity-10 flex items-center justify-center shrink-0`}>
+        <Icon size={20} className={iconColor} />
+      </div>
+    </motion.div>
   );
-}   
+}

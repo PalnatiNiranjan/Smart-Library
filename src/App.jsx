@@ -18,6 +18,7 @@ import Register from "./pages/Register";
 import StudentBrowseBooks from "./pages/StudentBrowseBooks";
 import StudentMyBooks from "./pages/StudentMyBooks";
 import StudentProfile from "./pages/StudentProfile";
+import BookDetails from "./pages/BookDetails";
 import LandingPage from "./pages/LandingPage";
 
 export default function App() {
@@ -61,6 +62,7 @@ export default function App() {
             <Route path="my-books" element={<StudentMyBooks />} />
             <Route path="history" element={<StudentMyBooks />} />
             <Route path="profile" element={<StudentProfile />} />
+            <Route path="books/:id" element={<BookDetails />} />
           </Route>
         </Routes>
       </AuthProvider>
