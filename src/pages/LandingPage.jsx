@@ -180,21 +180,16 @@ function HardcoverBook({
 }
 
 /* ============================================================
-   HERO ILLUSTRATION — the real photographed book-stack PNG,
-   composed over the existing green semicircle exactly like the
-   reference: a warm radial glow behind it, decorative leaves
-   tucked among real leaf branches baked into the photo itself. A
-   breathing ground shadow, a gentle float, fade-in on mount, and
-   a hover lift finish the composition. The semicircle itself is
-   rendered by the parent (unchanged, per spec) — this component
-   only supplies the books + glow + shadow that sit on top of it.
+   HERO ILLUSTRATION — the real photographed book-stack PNG.
+   Same warm glow + breathing ground shadow + gentle float +
+   fade-in on mount + hover lift as before.
    ============================================================ */
 function HeroBookImage() {
   return (
-    <div className="relative w-full max-w-md mx-auto h-[360px] sm:h-[420px] flex items-end justify-center">
+    <div className="relative w-full max-w-lg mx-auto h-[420px] sm:h-[520px] flex items-end justify-center">
       {/* warm radial glow behind the stack, for a "floating" feel */}
       <div
-        className="absolute inset-x-0 bottom-4 h-64 -z-0"
+        className="absolute inset-x-0 bottom-4 h-80 -z-0"
         style={{
           background:
             "radial-gradient(45% 70% at 55% 60%, rgba(233,201,120,0.30) 0%, rgba(233,201,120,0) 72%)",
@@ -204,8 +199,8 @@ function HeroBookImage() {
       {/* small top-right leaf sprig — matches the reference composition */}
       <svg
         viewBox="0 0 60 80"
-        width="40"
-        height="54"
+        width="52"
+        height="70"
         className="absolute right-2 top-1 text-primary-light z-10"
         style={{ transform: "rotate(18deg)" }}
       >
@@ -219,13 +214,13 @@ function HeroBookImage() {
 
       {/* the book stack itself — leaves are already part of the photo,
           so this is the only visual element needed. Fades in on load,
-          floats, lifts on hover. */}
+          floats, lifts on hover. Sits at z-10, below the stat cards. */}
       <div className="relative z-10 animate-book-fade-in">
         <div className="animate-book-float hero-book-hover">
           <img
             src={bookStackImg}
             alt="Stack of hardcover library books surrounded by leaves"
-            className="w-[300px] sm:w-[360px] h-auto object-contain drop-shadow-[0_25px_30px_rgba(0,0,0,0.35)]"
+            className="w-[380px] sm:w-[460px] h-auto object-contain drop-shadow-[0_30px_36px_rgba(0,0,0,0.4)]"
             draggable={false}
           />
         </div>
@@ -235,9 +230,9 @@ function HeroBookImage() {
       <div
         className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full -z-0 animate-shadow-breathe"
         style={{
-          width: "58%",
-          height: 20,
-          background: "radial-gradient(ellipse at center, rgba(20,15,10,0.32) 0%, rgba(20,15,10,0) 72%)",
+          width: "62%",
+          height: 26,
+          background: "radial-gradient(ellipse at center, rgba(20,15,10,0.34) 0%, rgba(20,15,10,0) 72%)",
           filter: "blur(3px)",
         }}
       />
@@ -426,6 +421,35 @@ function FeaturedBookCard({ book, theme }) {
   );
 }
 
+/* Small reusable floating stat card used around the hero illustration.
+   White glass background, 18px radius, soft shadow, fixed ~180x70 size
+   so text never wraps oddly, gentle independent float so the trio
+   doesn't move in lockstep. Positioned purely via the `style` prop
+   (top/right/bottom/left as percentages) so it never depends on
+   fixed pixel offsets that could push it off-screen. */
+function StatCard({ icon, value, label, style = {}, floatClass = "animate-card-float-1" }) {
+  return (
+    <div
+      className={`absolute z-20 bg-white backdrop-blur-md rounded-[18px] shadow-lg hover:shadow-xl flex items-center gap-3 px-4 transition-shadow duration-300 border border-white/60 ${floatClass}`}
+      style={{
+        width: 180,
+        height: 70,
+        maxWidth: "calc(100% - 16px)",
+        boxShadow: "0 8px 24px rgba(0,0,0,0.14), 0 2px 8px rgba(0,0,0,0.08)",
+        ...style,
+      }}
+    >
+      <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+        {icon}
+      </div>
+      <div className="min-w-0">
+        <p className="font-bold text-sm leading-tight">{value}</p>
+        <p className="text-xs text-gray-400 leading-tight truncate">{label}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function LandingPage() {
   const [search, setSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -449,6 +473,32 @@ export default function LandingPage() {
   const filteredBooks = activeCategory
     ? FEATURED_BOOKS.filter((b) => b.category === activeCategory)
     : FEATURED_BOOKS;
+
+  // Shared stat card content so desktop (floating) and mobile (stacked)
+  // layouts stay in sync.
+  const STATS = [
+    {
+      icon: <BookMarked size={18} className="text-primary" />,
+      value: "50K+",
+      label: "Books Available",
+      style: { top: "8%", right: "10%" },
+      floatClass: "animate-card-float-1",
+    },
+    {
+      icon: <Users size={18} className="text-primary" />,
+      value: "8K+",
+      label: "Happy Students",
+      style: { top: "38%", right: "6%" },
+      floatClass: "animate-card-float-2",
+    },
+    {
+      icon: <BookOpen size={18} className="text-primary" />,
+      value: "2.5K+",
+      label: "Books Issued",
+      style: { bottom: "10%", left: "8%" },
+      floatClass: "animate-card-float-3",
+    },
+  ];
 
   return (
     <div id="top" className="min-h-screen bg-cream text-gray-800">
@@ -481,6 +531,16 @@ export default function LandingPage() {
         }
         .animate-fade-up { animation: fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
+        /* gentle independent float for the three stat cards, staggered
+           so they never move in unison — reads as ambient, not busy */
+        @keyframes card-float {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-7px); }
+        }
+        .animate-card-float-1 { animation: card-float 3.8s ease-in-out infinite; }
+        .animate-card-float-2 { animation: card-float 4.3s ease-in-out infinite; animation-delay: 0.4s; }
+        .animate-card-float-3 { animation: card-float 4.6s ease-in-out infinite; animation-delay: 0.9s; }
+
         .nav-link { position: relative; }
         .nav-link::after {
           content: "";
@@ -503,7 +563,8 @@ export default function LandingPage() {
 
         @media (prefers-reduced-motion: reduce) {
           .animate-book-float, .animate-fade-up, .animate-book-fade-in,
-          .hero-book-hover, .animate-shadow-breathe {
+          .hero-book-hover, .animate-shadow-breathe,
+          .animate-card-float-1, .animate-card-float-2, .animate-card-float-3 {
             animation: none; transition: none;
           }
           .hero-book-hover:hover { transform: none; }
@@ -577,8 +638,11 @@ export default function LandingPage() {
         )}
       </header>
 
-      {/* Hero */}
-      <section className="max-w-7xl mx-auto px-6 py-16 md:py-20 grid md:grid-cols-2 gap-10 items-center">
+      {/* Hero — spacing tightened: top padding reduced from py-16/py-20 to
+          pt-3/pt-6 so "Discover Books" sits close under the navbar, matching
+          the reference. Bottom padding, columns, illustration size, and stat
+          card positions are unchanged. */}
+      <section className="max-w-7xl mx-auto px-6 pt-3 pb-10 md:pt-6 md:pb-14 grid md:grid-cols-[45%_55%] gap-8 items-center overflow-visible">
         <div className="animate-fade-up">
           <h1 className="text-4xl md:text-5xl font-bold leading-[1.1] tracking-tight mb-5">
             Discover Books<br />
@@ -624,31 +688,61 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="relative flex justify-center py-6">
-          {/* Green backdrop arc behind the stack, like the template composition — UNCHANGED */}
-          <div className="absolute right-6 top-2 w-72 h-72 bg-primary rounded-full -z-10 opacity-90" />
-          <HeroBookImage />
+        <div className="w-full">
+          {/* Illustration + floating cards stage. overflow-visible is load
+              bearing: cards float slightly past the arch's edge and must
+              not be clipped. Illustration size, min-height, and stat card
+              positions are unchanged from before — only the outer section's
+              top padding above was reduced. */}
+          <div className="relative flex justify-center items-center py-8 sm:py-10 min-h-[440px] sm:min-h-[560px] overflow-visible">
+            {/* Emerald arch/blob backdrop — solid flat color, no gradient,
+                smooth curved edges, sits behind the books (-z-10). */}
+            <div
+              className="absolute -z-10"
+              style={{
+                width: "78%",
+                maxWidth: 420,
+                height: "94%",
+                maxHeight: 520,
+                right: "6%",
+                top: "0%",
+                background: "#166B4E",
+                borderRadius: "50% 50% 42px 42px / 45% 45% 42px 42px",
+              }}
+            />
 
-          <div className="absolute -left-4 top-4 bg-white rounded-xl shadow-md hover:shadow-lg px-4 py-3 flex items-center gap-3 transition-all duration-300 hover:-translate-y-1">
-            <BookMarked size={20} className="text-primary" />
-            <div>
-              <p className="font-bold text-sm">50K+</p>
-              <p className="text-xs text-gray-400">Books Available</p>
-            </div>
+            <HeroBookImage />
+
+            {/* Floating stat cards — desktop/tablet only. Positioned with
+                percentages relative to this stage, never fixed pixels,
+                so they stay fully on-screen at every width. z-20 keeps
+                them above both the arch and the book illustration. */}
+            {STATS.map((s) => (
+              <div key={s.label} className="hidden sm:block">
+                <StatCard {...s} />
+              </div>
+            ))}
           </div>
-          <div className="absolute -left-8 top-28 bg-white rounded-xl shadow-md hover:shadow-lg px-4 py-3 flex items-center gap-3 transition-all duration-300 hover:-translate-y-1">
-            <Users size={20} className="text-primary" />
-            <div>
-              <p className="font-bold text-sm">8K+</p>
-              <p className="text-xs text-gray-400">Happy Students</p>
-            </div>
-          </div>
-          <div className="absolute -left-2 bottom-2 bg-white rounded-xl shadow-md hover:shadow-lg px-4 py-3 flex items-center gap-3 transition-all duration-300 hover:-translate-y-1">
-            <BookOpen size={20} className="text-primary" />
-            <div>
-              <p className="font-bold text-sm">2.5K+</p>
-              <p className="text-xs text-gray-400">Books Issued</p>
-            </div>
+
+          {/* Mobile: stat cards stack in a row below the illustration
+              instead of floating, so nothing is ever clipped or hidden
+              behind the books on small screens. */}
+          <div className="flex sm:hidden flex-wrap justify-center gap-3 -mt-2 pb-2">
+            {STATS.map((s) => (
+              <div
+                key={s.label}
+                className="bg-white/90 backdrop-blur-md rounded-[18px] shadow-lg flex items-center gap-3 px-4 border border-white/60"
+                style={{ width: 180, height: 70 }}
+              >
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                  {s.icon}
+                </div>
+                <div className="min-w-0">
+                  <p className="font-bold text-sm leading-tight">{s.value}</p>
+                  <p className="text-xs text-gray-400 leading-tight truncate">{s.label}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

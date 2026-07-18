@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 /**
  * StatCard
  * Same visual language as before (white bg, rounded corners, soft shadow)
- * but with a colored icon badge, subtle hover lift, and optional trend text.
+ * with a colored icon badge, subtle hover lift, and optional trend text.
  *
  * Props:
  *  - icon: lucide-react icon component
@@ -22,8 +22,8 @@ export default function StatCard({ icon: Icon, label, value, color = "bg-primary
     >
       <div>
         <p className="text-xs text-gray-400 font-medium">{label}</p>
-        <p className="text-2xl font-semibold mt-1 tracking-tight">{value}</p>
-        {trend && <p className="text-[11px] text-gray-400 mt-1">{trend}</p>}
+        <p className="text-[28px] font-bold mt-1 tracking-tight leading-none">{value}</p>
+        {trend && <p className="text-[11px] text-gray-400 mt-1.5">{trend}</p>}
       </div>
       <div className={`w-11 h-11 rounded-2xl ${color} bg-opacity-10 flex items-center justify-center shrink-0`}>
         <Icon size={20} className={iconColor} />

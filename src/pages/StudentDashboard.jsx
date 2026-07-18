@@ -34,6 +34,12 @@ const fadeUp = {
   show: { opacity: 1, y: 0 },
 };
 
+// Shared card shell — 18px radius, soft layered shadow, generous padding,
+// gentle hover lift. Every white panel below uses this same className
+// string so the dashboard reads as one consistent system rather than a
+// pile of differently-styled boxes.
+const CARD = "bg-white rounded-[18px] shadow-[0_2px_10px_rgba(0,0,0,0.04),0_1px_3px_rgba(0,0,0,0.06)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-shadow duration-300 p-6";
+
 export default function StudentDashboard() {
   const navigate = useNavigate();
 
@@ -219,15 +225,15 @@ export default function StudentDashboard() {
 
       {/* SECTION 1 — Greeting */}
       <motion.div variants={fadeUp}>
-        <h1 className="text-xl font-semibold">Good Morning, Niranjan 👋</h1>
-        <p className="text-sm text-gray-400 mt-1">Keep reading, keep growing!</p>
+        <h1 className="text-3xl md:text-[32px] font-bold tracking-tight">Good Morning, Niranjan 👋</h1>
+        <p className="text-base text-gray-400 mt-1.5">Keep reading, keep growing!</p>
       </motion.div>
 
       {/* SECTION 2 — Search */}
       <motion.form
         variants={fadeUp}
         onSubmit={handleSearchSubmit}
-        className="flex items-center gap-2 bg-white rounded-xl border border-gray-200 px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-primary/30"
+        className="flex items-center gap-2.5 bg-white rounded-xl border border-gray-200 px-4 py-3.5 shadow-sm transition-shadow duration-300 focus-within:shadow-[0_4px_20px_rgba(0,0,0,0.08)] focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/10"
       >
         <Search size={16} className="text-gray-400 shrink-0" />
         <input
@@ -276,12 +282,12 @@ export default function StudentDashboard() {
       </motion.div>
 
       {/* SECTION 4 — Recently added books */}
-      <motion.div variants={fadeUp} className="bg-white rounded-2xl shadow-sm p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold">Recently Added Books</h2>
+      <motion.div variants={fadeUp} className={CARD}>
+        <div className="flex items-center justify-between mb-5">
+          <h2 className="text-base font-semibold">Recently Added Books</h2>
           <button
             onClick={() => navigate("/dashboard/browse")}
-            className="text-xs text-primary flex items-center gap-1 hover:underline"
+            className="text-xs text-primary flex items-center gap-1 hover:gap-1.5 transition-all duration-200 hover:underline"
           >
             View All <ArrowRight size={12} />
           </button>
@@ -308,12 +314,12 @@ export default function StudentDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* SECTION 5 — Upcoming due books */}
-        <motion.div variants={fadeUp} className="lg:col-span-2 bg-white rounded-2xl shadow-sm p-5">
-          <h2 className="text-sm font-semibold mb-4">Upcoming Due Books</h2>
+        <motion.div variants={fadeUp} className={`lg:col-span-2 ${CARD}`}>
+          <h2 className="text-base font-semibold mb-5">Upcoming Due Books</h2>
           {upcomingDue.length === 0 ? (
             <p className="text-sm text-gray-400">Nothing due soon — you're all caught up.</p>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-1">
               {upcomingDue.map((issue) => {
                 const toneMap = {
                   green: "bg-green-100 text-green-700",
@@ -329,17 +335,17 @@ export default function StudentDashboard() {
                 return (
                   <div
                     key={issue.id}
-                    className="flex items-center justify-between border-b border-gray-50 last:border-0 pb-3 last:pb-0"
+                    className="flex items-center justify-between border-b border-gray-50 last:border-0 py-3.5 first:pt-0 last:pb-0 rounded-lg hover:bg-gray-50/60 transition-colors duration-200 px-2 -mx-2"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <BookCover
                         src={issue.imageUrl}
                         alt={issue.bookTitle}
-                        className="w-10 h-14 shrink-0"
+                        className="w-10 h-14 shrink-0 rounded-md shadow-sm"
                       />
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{issue.bookTitle}</p>
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-gray-400 mt-0.5">
                           Borrowed {issue.issueDate} · Due {issue.dueDate}
                         </p>
                       </div>
@@ -348,7 +354,10 @@ export default function StudentDashboard() {
                       <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${toneMap[issue.tone]}`}>
                         {label}
                       </span>
-                      <button className="p-1.5 rounded-lg hover:bg-gray-50 text-gray-400 hover:text-primary transition-colors">
+                      <button
+                        className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-primary transition-colors duration-200"
+                        aria-label="Renew"
+                      >
                         <RefreshCcw size={14} />
                       </button>
                     </div>
@@ -361,7 +370,7 @@ export default function StudentDashboard() {
 
         {/* SECTION 6 + 7 — Reading progress + streak */}
         <motion.div variants={fadeUp} className="space-y-6">
-          <div className="bg-white rounded-2xl shadow-sm p-5 flex items-center gap-4">
+          <div className={`${CARD} flex items-center gap-4`}>
             <CircularProgress value={Math.min(booksCompleted, READING_GOAL)} max={READING_GOAL} />
             <div>
               <h3 className="text-sm font-semibold">Reading Progress</h3>
@@ -371,7 +380,7 @@ export default function StudentDashboard() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm p-5 flex items-center gap-4">
+          <div className={`${CARD} flex items-center gap-4`}>
             <motion.div
               animate={{ scale: [1, 1.15, 1] }}
               transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
@@ -390,8 +399,8 @@ export default function StudentDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* SECTION 8 — Activity timeline */}
-        <motion.div variants={fadeUp} className="lg:col-span-2 bg-white rounded-2xl shadow-sm p-5">
-          <h2 className="text-sm font-semibold mb-4">Recent Activity</h2>
+        <motion.div variants={fadeUp} className={`lg:col-span-2 ${CARD}`}>
+          <h2 className="text-base font-semibold mb-5">Recent Activity</h2>
           {recentActivity.length === 0 ? (
             <p className="text-sm text-gray-400">No borrowing history yet.</p>
           ) : (
@@ -399,9 +408,12 @@ export default function StudentDashboard() {
               <div className="absolute left-[7px] top-1 bottom-1 w-px bg-gray-100" />
               <div className="space-y-5">
                 {recentActivity.map((item) => (
-                  <div key={`${item.id}-${item.type}`} className="relative">
+                  <div
+                    key={`${item.id}-${item.type}`}
+                    className="relative rounded-lg hover:bg-gray-50/60 transition-colors duration-200 -ml-2 pl-2 py-1"
+                  >
                     <span
-                      className={`absolute -left-5 top-1 w-3.5 h-3.5 rounded-full border-2 border-white ${
+                      className={`absolute -left-3 top-2 w-3.5 h-3.5 rounded-full border-2 border-white ${
                         item.type === "returned" ? "bg-green-500" : "bg-primary"
                       }`}
                     />
@@ -409,7 +421,7 @@ export default function StudentDashboard() {
                       {item.type === "returned" ? "Returned" : "Borrowed"}{" "}
                       <span className="font-normal text-gray-500">{item.title}</span>
                     </p>
-                    <p className="text-xs text-gray-400">{item.date}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{item.date}</p>
                   </div>
                 ))}
               </div>
@@ -418,8 +430,8 @@ export default function StudentDashboard() {
         </motion.div>
 
         {/* SECTION 10 — Quick actions */}
-        <motion.div variants={fadeUp} className="bg-white rounded-2xl shadow-sm p-5">
-          <h2 className="text-sm font-semibold mb-4">Quick Actions</h2>
+        <motion.div variants={fadeUp} className={CARD}>
+          <h2 className="text-base font-semibold mb-5">Quick Actions</h2>
           <div className="grid grid-cols-2 gap-3">
             {[
               { icon: BookPlus, label: "Borrow Book", to: "/dashboard/browse" },
@@ -431,7 +443,7 @@ export default function StudentDashboard() {
               <button
                 key={label}
                 onClick={() => navigate(to)}
-                className="flex flex-col items-center justify-center gap-2 py-4 rounded-xl bg-gray-50 hover:bg-primary/5 hover:text-primary text-gray-500 transition-colors"
+                className="flex flex-col items-center justify-center gap-2 py-4 rounded-xl bg-gray-50 hover:bg-primary/5 hover:text-primary text-gray-500 transition-all duration-200 hover:-translate-y-0.5"
               >
                 <Icon size={18} />
                 <span className="text-xs font-medium">{label}</span>
@@ -443,10 +455,10 @@ export default function StudentDashboard() {
 
       {/* SECTION 9 — Recommended books */}
       {recommendedBooks.length > 0 && (
-        <motion.div variants={fadeUp} className="bg-white rounded-2xl shadow-sm p-5">
-          <div className="flex items-center justify-between mb-4">
+        <motion.div variants={fadeUp} className={CARD}>
+          <div className="flex items-center justify-between mb-5">
             <div>
-              <h2 className="text-sm font-semibold">Recommended For You</h2>
+              <h2 className="text-base font-semibold">Recommended For You</h2>
               <p className="text-xs text-gray-400 mt-0.5">Based on what you've been reading</p>
             </div>
           </div>

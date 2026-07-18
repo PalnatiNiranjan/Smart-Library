@@ -3,8 +3,11 @@ import { motion } from "framer-motion";
 /**
  * CircularProgress
  * value / max drives the animated ring fill.
+ * Default color changed from blue (#2563eb) to the app's primary emerald
+ * so it matches the rest of the dashboard when no explicit color is passed —
+ * StudentDashboard.jsx currently calls this without a color prop.
  */
-export default function CircularProgress({ value = 0, max = 5, size = 96, strokeWidth = 9, color = "#2563eb" }) {
+export default function CircularProgress({ value = 0, max = 5, size = 96, strokeWidth = 9, color = "#166B4E" }) {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const pct = max > 0 ? Math.min(value / max, 1) : 0;

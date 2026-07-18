@@ -17,23 +17,26 @@ export default function BookCard({ book, onBorrow, onToggleWishlist, onOpen }) {
   return (
     <motion.div
       whileHover={{ y: -6 }}
+      whileTap={{ scale: 0.97 }}
       transition={{ type: "spring", stiffness: 300, damping: 22 }}
       onClick={() => onOpen?.(book)}
       className="min-w-[170px] max-w-[170px] bg-white rounded-2xl shadow-sm hover:shadow-lg transition-shadow p-3 flex flex-col shrink-0 cursor-pointer"
     >
       <div className="relative">
-        <BookCover src={book.imageUrl} alt={book.title} className="w-full aspect-[2/3]" />
+        <BookCover src={book.imageUrl} alt={book.title} className="w-full aspect-[2/3]" zoomOnHover />
         <button
           onClick={(e) => {
             e.stopPropagation();
             onToggleWishlist?.(book);
           }}
           aria-label="Add to wishlist"
-          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 backdrop-blur flex items-center justify-center shadow-sm"
+          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 backdrop-blur flex items-center justify-center shadow-sm transition-transform duration-200 hover:scale-110 active:scale-95"
         >
           <Heart
             size={14}
-            className={book.wishlisted ? "fill-accent-red text-accent-red" : "text-gray-400"}
+            className={`transition-colors duration-200 ${
+              book.wishlisted ? "fill-accent-red text-accent-red" : "text-gray-400"
+            }`}
           />
         </button>
         <span
