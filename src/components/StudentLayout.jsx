@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import NotificationBell from "./NotificationBell";
 import {
   LayoutDashboard,
   BookOpen,
@@ -9,7 +10,6 @@ import {
   User,
   Settings,
   LogOut,
-  Bell,
   Moon,
   Menu,
   X,
@@ -28,7 +28,7 @@ const navItems = [
 // desktop rail and the slide-in mobile drawer, so the two never drift
 // out of sync with each other.
 function SidebarContent({ onNavigate }) {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
 
   return (
     <div className="flex flex-col h-full">
@@ -79,10 +79,6 @@ export default function StudentLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    // h-screen + overflow-hidden on the outer shell is what stops the whole
-    // page from scrolling as one block — only <main> below gets its own
-    // scrollbar. Sidebar and header are both `fixed`, so neither one moves
-    // no matter how far the content area scrolls.
     <div className="h-screen overflow-hidden bg-cream">
       {/* Desktop sidebar — fixed, full viewport height, constant width */}
       <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 bg-primary text-white z-40">
@@ -123,12 +119,9 @@ export default function StudentLayout() {
         </div>
 
         <div className="flex items-center gap-4 sm:gap-5">
-          <button
-            className="text-gray-500 hover:text-primary transition-colors duration-200 hover:-translate-y-0.5"
-            aria-label="Notifications"
-          >
-            <Bell size={18} />
-          </button>
+          {/* Real notification bell — polls every 12s, shows unread badge and
+              the student's own Approved/Rejected/Due/Fine notifications. */}
+          <NotificationBell scope="student" />
           <button
             className="text-gray-500 hover:text-primary transition-colors duration-200 hover:-translate-y-0.5"
             aria-label="Toggle dark mode"

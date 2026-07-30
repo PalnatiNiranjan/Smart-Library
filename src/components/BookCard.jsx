@@ -1,18 +1,25 @@
 import { motion } from "framer-motion";
-import { Heart } from "lucide-react";
+import { Heart, BookPlus, Check, Clock } from "lucide-react";
+import { useState } from "react";
 import BookCover from "./BookCover";
+import axiosClient from "../api/axiosClient";
 
-/**
- * BookCard
- * Renders a single book coming straight from the backend BookResponse:
- * { id, title, authorName, categoryName, imageUrl, availableCopies, ... }
- *
- * Clicking anywhere on the card (except the action buttons) opens the
- * Book Details page via onOpen. No placeholder covers — imageUrl always
- * comes from the API, rendered through the shared BookCover component.
- */
-export default function BookCard({ book, onBorrow, onToggleWishlist, onOpen }) {
+export default function BookCard({ book, onToggleWishlist, onOpen }) {
   const available = (book.availableCopies ?? 0) > 0;
+  const [requestState, setRequestState] = useState("idle"); // idle | loading | requested | error
+
+  const handleBorrow = async (e) => {
+    e.stopPropagation();
+    if (!available || requestState !== "idle") return;
+    setRequestState("loading");
+    try {
+      await axiosClient.post("/borrow-requests", { bookId: book.id });
+      setRequestState("requested");
+    } catch {
+      setRequestState("error");
+      setTimeout(() => setRequestState("idle"), 2000);
+    }
+  };
 
   return (
     <motion.div
@@ -53,18 +60,34 @@ export default function BookCard({ book, onBorrow, onToggleWishlist, onOpen }) {
       <span className="text-[10px] text-gray-400 mt-1">{book.categoryName}</span>
 
       <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onBorrow?.(book);
-        }}
-        disabled={!available}
-        className={`mt-3 w-full text-xs font-medium py-2 rounded-lg transition-colors ${
-          available
-            ? "bg-primary text-white hover:opacity-90"
-            : "bg-gray-100 text-gray-400 cursor-not-allowed"
+        onClick={handleBorrow}
+        disabled={!available || requestState !== "idle"}
+        className={`mt-3 w-full flex items-center justify-center gap-1.5 text-xs font-medium py-2 rounded-lg transition-colors ${
+          requestState === "requested"
+            ? "bg-green-50 text-green-700"
+            : requestState === "error"
+            ? "bg-red-50 text-accent-red"
+            : available
+            ? "bg-primary/10 text-primary hover:bg-primary hover:text-white"
+            : "bg-gray-50 text-gray-400 cursor-not-allowed"
         }`}
       >
-        {available ? "Borrow Book" : "Unavailable"}
+        {requestState === "loading" ? (
+          <Clock size={13} />
+        ) : requestState === "requested" ? (
+          <Check size={13} />
+        ) : (
+          <BookPlus size={13} />
+        )}
+        {requestState === "requested"
+          ? "Requested"
+          : requestState === "error"
+          ? "Try Again"
+          : requestState === "loading"
+          ? "Sending..."
+          : available
+          ? "Borrow Book"
+          : "Unavailable"}
       </button>
     </motion.div>
   );

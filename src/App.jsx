@@ -20,6 +20,8 @@ import StudentMyBooks from "./pages/StudentMyBooks";
 import StudentProfile from "./pages/StudentProfile";
 import BookDetails from "./pages/BookDetails";
 import LandingPage from "./pages/LandingPage";
+import AdminBorrowRequests from "./pages/AdminBorrowRequests";
+
 
 export default function App() {
   return (
@@ -43,6 +45,7 @@ export default function App() {
             <Route path="categories" element={<AdminCategories />} />
             <Route path="authors" element={<AdminAuthors />} />
             <Route path="students" element={<AdminStudents />} />
+            <Route path="borrow-requests" element={<AdminBorrowRequests />} />
             <Route path="issue-books" element={<AdminIssueBooks />} />
             <Route path="return-books" element={<AdminReturnBooks />} />
             <Route path="fines" element={<AdminFines />} />

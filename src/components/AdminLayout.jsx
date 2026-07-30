@@ -1,8 +1,11 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import axiosClient from "../api/axiosClient";
+import NotificationBell from "./NotificationBell";
 import {
   LayoutDashboard, BookOpen, FolderOpen, Users, UserRound,
-  ArrowLeftRight, RotateCcw, FileBarChart, DollarSign, LogOut, Bell, Moon,
+  ArrowLeftRight, RotateCcw, FileBarChart, DollarSign, LogOut, Moon, Inbox,
 } from "lucide-react";
 
 const navItems = [
@@ -11,6 +14,7 @@ const navItems = [
   { to: "/admin/categories", label: "Categories", icon: FolderOpen },
   { to: "/admin/authors", label: "Authors", icon: UserRound },
   { to: "/admin/students", label: "Students", icon: Users },
+  { to: "/admin/borrow-requests", label: "Borrow Requests", icon: Inbox, badge: true },
   { to: "/admin/issue-books", label: "Issue Books", icon: ArrowLeftRight },
   { to: "/admin/return-books", label: "Return Books", icon: RotateCcw },
   { to: "/admin/fines", label: "Fines", icon: DollarSign },
@@ -19,6 +23,20 @@ const navItems = [
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
+  const [pendingCount, setPendingCount] = useState(0);
+
+  const fetchPendingCount = () => {
+    axiosClient
+      .get("/borrow-requests/pending-count")
+      .then((res) => setPendingCount(res.data.count))
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    fetchPendingCount();
+    const interval = setInterval(fetchPendingCount, 15000); // refresh every 15s
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-cream">
@@ -32,20 +50,27 @@ export default function AdminLayout() {
         </div>
 
         <nav className="flex-1 px-3 mt-2 space-y-1">
-          {navItems.map(({ to, label, icon: Icon }) => (
+          {navItems.map(({ to, label, icon: Icon, badge }) => (
             <NavLink
               key={to}
               to={to}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition ${
+                `flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition ${
                   isActive
                     ? "bg-white text-primary font-medium"
                     : "text-white/80 hover:bg-white/10"
                 }`
               }
             >
-              <Icon size={18} />
-              {label}
+              <span className="flex items-center gap-3">
+                <Icon size={18} />
+                {label}
+              </span>
+              {badge && pendingCount > 0 && (
+                <span className="bg-accent-red text-white text-[10px] font-semibold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+                  {pendingCount}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -67,7 +92,10 @@ export default function AdminLayout() {
             <h1 className="text-lg font-semibold">Dashboard Overview</h1>
           </div>
           <div className="flex items-center gap-5">
-            <Bell size={18} className="text-gray-500" />
+            {/* Real notification bell — polls, shows unread badge, and lets the
+                admin Approve/Reject a borrow request straight from the dropdown.
+                onActionComplete refreshes this layout's own sidebar badge too. */}
+            <NotificationBell scope="admin" onActionComplete={fetchPendingCount} />
             <Moon size={18} className="text-gray-500" />
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-medium">
